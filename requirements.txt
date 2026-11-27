@@ -1,6 +1,8 @@
-# Versions de l'environnement de développement (DGX Spark, Python 3.12, CUDA 13).
-# torch : prendre la version adaptée à la carte et à CUDA (https://pytorch.org).
+# Versions de l'environnement de développement (DGX Spark, ARM64, Python 3.12, CUDA 13).
+# Installer d'abord PyTorch pour sa carte (INSTALL.md, étape 3), par exemple :
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
 httpx==0.28.1
+huggingface_hub==2.4.0
 numpy==2.5.4
 PyYAML==6.0.3
 sentence-transformers==6.2.0

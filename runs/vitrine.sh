@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Lance le site de démonstration interne (vitrine/serveur.py) avec le modèle de référence fusionné (2026-11-23) :
+# Lance le site de démonstration (vitrine/serveur.py) et, si besoin, vLLM :
 #   1. si vLLM sert déjà le modèle « mes », il est réutilisé ;
 #   2. sinon, si le GPU est pris par une autre tâche (vllm-agent ou sft-agent), refus, ou attente avec --attendre ;
-#   3. sinon, vLLM est démarré avec le livrable (runs/fusion/dpok16_8 par défaut, ou le chemin donné par MODELE_FUSION).
+#   3. sinon, vLLM est démarré avec Qwen/Qwen3.6-35B-A3B en FP8 et l'adaptateur LoRA téléchargé par
+#      outils/telecharger.sh (runs/hf/Healthbot, servi sous le nom « mes ») ; ou, si MODELE_FUSION donne le chemin
+#      d'un modèle fusionné sous runs/ (vu comme /runs/... dans le conteneur), avec ce modèle.
+# Prérequis : outils/telecharger.sh (modèles, reclasseur, base documentaire, index). Voir INSTALL.md.
 # Le site écoute sur 127.0.0.1:8080 (HOTE=0.0.0.0 pour l'ouvrir au réseau local, PORT pour changer de port) ; hors de la
 # machine, mot de passe exigé (vitrine.serveur --definir-acces), sauf OUVERT=1 (sans mot de passe, décision de Vincent).
 # Usage : setsid nohup bash runs/vitrine.sh [--attendre] > runs/logs/vitrine.log 2>&1 &
@@ -10,18 +13,25 @@
 set -u
 cd "$(dirname "$0")/.."
 PY=.venv/bin/python
-export HF_HUB_OFFLINE=1 RECLASSEUR=$PWD/runs/reclasseur_ft/modele PYTHONPATH=.
+export HF_HUB_OFFLINE=1 RECLASSEUR=${RECLASSEUR:-$PWD/runs/hf/Healthbot/reclasseur} PYTHONPATH=.
 log() { echo "$(date '+%F %H:%M:%S') $*"; }
 QWEN=(--reasoning-parser qwen3 --tool-call-parser qwen3_coder --language-model-only)
-FUSION=${MODELE_FUSION:-/runs/fusion/dpok16_8}; HOTE=${HOTE:-127.0.0.1}; PORT=${PORT:-8080}
+FUSION=${MODELE_FUSION:-}; LORA=${LORA:-/runs/hf/Healthbot}; MEM=${MEMOIRE_GPU:-0.48}
+HOTE=${HOTE:-127.0.0.1}; PORT=${PORT:-8080}
 sert_mes() { curl -sf 127.0.0.1:8000/v1/models 2>/dev/null | grep -q '"id":"mes"'; }
 if ! sert_mes; then
   while docker ps --format '{{.Names}}' | grep -qE '^(vllm-agent|sft-agent)$'; do
     [ "${1:-}" = "--attendre" ] || { log "GPU occupé par une autre tâche ($(docker ps --format '{{.Names}}' | tr '\n' ' ')) : relancer avec --attendre"; exit 1; }
     sleep 60
   done
-  log "démarrage de vLLM avec $FUSION (nom servi : mes)"
-  runs/servir_modele.sh "$FUSION" mes 0.48 --quantization fp8 "${QWEN[@]}" > /dev/null
+  if [ -n "$FUSION" ]; then
+    log "démarrage de vLLM avec le modèle fusionné $FUSION (nom servi : mes)"
+    runs/servir_modele.sh "$FUSION" mes "$MEM" --quantization fp8 "${QWEN[@]}" > /dev/null
+  else
+    log "démarrage de vLLM : Qwen/Qwen3.6-35B-A3B en FP8 et l'adaptateur $LORA (nom servi : mes)"
+    runs/servir_modele.sh Qwen/Qwen3.6-35B-A3B base "$MEM" --quantization fp8 --enable-lora --max-lora-rank 32 \
+      --max-loras 1 --lora-modules mes="$LORA" "${QWEN[@]}" > /dev/null
+  fi
   for i in $(seq 1 120); do sert_mes && break
     docker ps --format '{{.Names}}' | grep -q '^vllm-agent$' || break; sleep 10; done
   sert_mes || { log "ÉCHEC vLLM"; docker logs vllm-agent 2>&1 | tail -15; exit 1; }

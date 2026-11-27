@@ -33,36 +33,37 @@ rendez-vous, ou autosoins avec conseil du pharmacien.
 | `common/`, `ingest/` | utilitaires (consignes, sous-morceaux, format des documents, client OVHcloud) |
 | `configs/` | consigne système du modèle et configuration de l'index |
 | `runs/vitrine.sh`, `runs/servir_modele.sh` | lancement de vLLM (Docker) et du site |
+| `outils/` | téléchargement, reconstruction de l'index BM25, vérification finale, export de la base |
 
 Les modules `eval/harnais.py`, `eval/metriques.py` et `eval/courbe.py` sont présents parce que la chaîne les
 importe ; ils servent aux évaluations du projet.
 
-## Non inclus
+## Installation
 
-Le dépôt contient le code seulement. Pour faire tourner le site, il faut aussi :
-
-- le corpus des documents (`data/docs/`) et ses sous-morceaux (`data/chunks/chunks.jsonl`) ;
-- l'index construit (`data/index/` : `python -m retriever.index build`) ;
-- le reclasseur affiné (`runs/reclasseur_ft/modele`, chemin donné par la variable `RECLASSEUR`) ;
-- le modèle affiné, fusionné (`runs/fusion/dpok16_8`, ou le chemin donné par `MODELE_FUSION`).
-
-Aucun fichier `.env` ni aucune clé n'est nécessaire au site.
-
-## Lancement
-
-Prérequis : Python 3.12, une carte NVIDIA (développé sur un DGX Spark, 128 Go de mémoire unifiée), Docker avec
-l'image `nvcr.io/nvidia/vllm:26.09-py3`, et les éléments ci-dessus.
+Tout est décrit pas à pas, avec une vérification à chaque étape, dans **[INSTALL.md](INSTALL.md)** (lisible par un
+agent comme Claude : voir aussi `CLAUDE.md`). En résumé :
 
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-# vLLM (si besoin) puis le site, sur http://127.0.0.1:8080/
-setsid nohup bash runs/vitrine.sh --attendre > runs/logs/vitrine.log 2>&1 &
-# arrêt
-pkill -f vitrine.serveur ; docker rm -f vllm-agent
+git clone https://github.com/VincentMorhet/HealthBot.git && cd HealthBot
+python3.12 -m venv .venv && .venv/bin/pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+.venv/bin/pip install -r requirements.txt
+bash outils/telecharger.sh                     # environ 80 Go depuis Hugging Face
+mkdir -p runs/logs && setsid nohup bash runs/vitrine.sh --attendre > runs/logs/vitrine.log 2>&1 &
+.venv/bin/python outils/verifier.py           # « installation vérifiée »
 ```
 
-Variables utiles de `runs/vitrine.sh` : `HOTE` (0.0.0.0 pour le réseau local), `PORT`, `RESEAUX` (réseaux
-autorisés, par exemple `10.0.0.0/24`), `REECRITURE=F`, `OUVERT=1` (sans mot de passe), `MODELE_FUSION`.
+Ce qui est téléchargé (`outils/telecharger.sh`) :
+
+- [VincentMORHET/Healthbot](https://huggingface.co/VincentMORHET/Healthbot) : l'adaptateur LoRA du modèle, le
+  reclasseur affiné et la partie de la base documentaire sous licence ouverte (HAS et base des médicaments de
+  l'ANSM, 47 036 sous-morceaux avec leurs vecteurs) ;
+- [Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) (Apache 2.0) et
+  [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) (MIT).
+
+Le site d'origine utilise aussi des pages ameli, vaccination-info-service, le thésaurus des interactions de l'ANSM,
+le calendrier vaccinal et la SFMU. Elles ne sont pas publiées tant que leurs conditions de réutilisation ne sont
+pas vérifiées. Le modèle y est servi fusionné ; ici, le modèle de base est servi avec l'adaptateur.
+`outils/exporter_base_ouverte.py` est l'outil du mainteneur qui a produit la base publiée.
 
 ## Accès et sécurité
 
