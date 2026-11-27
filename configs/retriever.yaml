@@ -1,0 +1,29 @@
+# Configuration figée du retriever (BRIEF §4). Le même index sert aux données d'entraînement et à
+# l'inférence : toute modification impose de reconstruire l'index et de le noter dans docs/journal.md.
+
+decoupage:
+  tokenizer: mistralai/Ministral-3-14B-Instruct-2512   # comptage des tokens
+  cible_min_tokens: 1000
+  cible_max_tokens: 1500
+  chevauchement_tokens: 120        # ~10 % : fin du sous-morceau précédent répétée en tête du suivant
+  fusion_dernier_si_moins_de: 300  # dernier sous-morceau trop court fusionné au précédent si possible
+  max_absolu_tokens: 1800          # garde-fou (paragraphes et tableaux géants recoupés)
+  sortie: data/chunks/chunks.jsonl
+
+index:
+  dense:
+    modele: BAAI/bge-m3            # local sur le Spark (GPU), embeddings normalisés, produit scalaire
+    max_tokens: 2048
+    lot: 32
+    texte: en_tete_plus_corps      # on encode l'en-tête lisible + le texte
+  bm25:
+    k1: 1.5
+    b: 0.75
+    tokenisation: minuscules, sans accents, mots de 2 lettres et plus, mots vides français retirés
+  fusion: rrf                      # fusion par rang réciproque
+  rrf_k: 60
+  candidats_par_methode: 50
+  k: 4                             # nombre de sous-morceaux fournis au modèle
+  filtres:
+    exclure_statuts: ["remplacée probable"]
+  repertoire: data/index

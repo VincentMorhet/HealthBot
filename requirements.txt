@@ -1,0 +1,8 @@
+# Versions de l'environnement de développement (DGX Spark, Python 3.12, CUDA 13).
+# torch : prendre la version adaptée à la carte et à CUDA (https://pytorch.org).
+httpx==0.28.1
+numpy==2.5.4
+PyYAML==6.0.3
+sentence-transformers==6.2.0
+torch==2.14.1
+transformers==5.22.2

@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/
+runs/*
+!runs/vitrine.sh
+!runs/servir_modele.sh

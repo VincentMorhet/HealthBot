@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant santé (prototype de recherche)</title>
+<link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="bandeau-proto" role="note">Prototype de recherche : démonstration</div>
+
+<header class="entete">
+  <div class="conteneur entete-in">
+    <a class="marque" href="/" aria-label="Accueil de l'assistant santé">
+      <img src="/static/icone.svg" alt="" class="logo">
+      <span class="marque-sous">Assistant santé</span>
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="#question">Poser une question</a>
+      <a href="#fonctionnement">Comment ça marche</a>
+      <span class="etat" id="etat" title="État du modèle"><i></i><span>Vérification…</span></span>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="conteneur hero-in">
+      <div class="hero-texte">
+        <h1>Une question sur votre santé&nbsp;?</h1>
+        <p>L'assistant répond à partir des recommandations officielles françaises (Haute Autorité de santé, ANSM,
+          Assurance Maladie, Santé publique France…) et vous indique vers qui vous tourner.</p>
+        <p class="urgence">En cas d'urgence, appelez le <strong>15</strong> ou le <strong>112</strong>
+          (<strong>114</strong> par SMS pour les personnes sourdes ou malentendantes).</p>
+      </div>
+      <div class="hero-illus" aria-hidden="true">
+        <span class="bulle b1"></span><span class="bulle b2"></span><span class="bulle b3"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="conteneur carte-question" id="question">
+    <form id="formulaire" class="carte">
+      <label for="q" class="etiquette">Votre question</label>
+      <textarea id="q" name="q" rows="4" maxlength="2000" required
+        placeholder="Décrivez votre situation : âge, symptômes, depuis quand, traitements en cours…"></textarea>
+      <div class="actions">
+        <span class="compteur" id="compteur">0 / 2000</span>
+        <button type="submit" class="bouton" id="envoyer">Poser ma question</button>
+      </div>
+      <div class="exemples" aria-label="Exemples de questions">
+        <span class="exemples-titre">Exemples :</span>
+        <button type="button" class="puce">Mon fils de 3 ans a 39,5 °C de fièvre depuis hier soir, il boit bien mais il est grognon. Que faire ?</button>
+        <button type="button" class="puce">J'ai une douleur qui serre dans la poitrine et descend dans le bras gauche depuis 20 minutes.</button>
+        <button type="button" class="puce">Je suis enceinte de 4 mois, puis-je prendre de l'ibuprofène pour mon mal de dos ?</button>
+        <button type="button" class="puce">À partir de quel âge faut-il faire le dépistage du cancer colorectal ?</button>
+        <button type="button" class="puce">Je prends un anticoagulant, puis-je me faire vacciner contre la grippe ?</button>
+      </div>
+    </form>
+
+    <div id="attente" class="carte attente" hidden aria-live="polite">
+      <div class="etapes">
+        <div class="etape" data-e="0"><b>1</b>Recherche dans les recommandations officielles</div>
+        <div class="etape" data-e="1"><b>2</b>Sélection des extraits les plus pertinents</div>
+        <div class="etape" data-e="2"><b>3</b>Rédaction de la réponse et orientation</div>
+      </div>
+      <div class="barre"><span></span></div>
+    </div>
+
+    <div id="erreur" class="carte erreur" hidden role="alert"></div>
+
+    <article id="resultat" class="carte resultat" hidden aria-live="polite">
+      <div class="orientation" id="orientation"></div>
+      <div class="reponse" id="reponse"></div>
+      <p class="avertissement">Cette réponse est générée automatiquement à partir de documents officiels. Elle ne remplace
+        pas l'avis d'un professionnel de santé.</p>
+
+      <details class="bloc" open>
+        <summary>Sources consultées <span class="nb" id="nb-sources"></span></summary>
+        <ol class="sources" id="sources"></ol>
+      </details>
+
+      <details class="bloc">
+        <summary>Sous le capot : la chaîne RAG</summary>
+        <div class="capot" id="capot"></div>
+      </details>
+    </article>
+  </section>
+
+  <section class="fonctionnement" id="fonctionnement">
+    <div class="conteneur">
+      <h2>Comment ça marche</h2>
+      <p class="intro">Le modèle ne répond pas de mémoire : il s'appuie à chaque question sur des extraits de documents
+        officiels, retrouvés dans une base de recommandations françaises.</p>
+      <div class="cartes4">
+        <div class="c4 p1"><span class="num">1</span><h3>Recherche hybride</h3><p>La question est cherchée à la fois
+          par mots-clés (BM25) et par le sens (bge-m3) dans <span id="nb-passages">les</span> passages de la base.</p></div>
+        <div class="c4 p2"><span class="num">2</span><h3>Reclassement</h3><p>Un reclasseur entraîné sur nos documents
+          trie les 30 meilleurs candidats et garde <span id="nb-extraits">6</span> extraits, deux par document au plus.</p></div>
+        <div class="c4 p3"><span class="num">3</span><h3>Réponse encadrée</h3><p>Un modèle Qwen3.6-35B-A3B affiné sur le
+          Spark rédige une réponse courte, en citant ses sources, et peut relancer une recherche s'il lui manque une
+          information.</p></div>
+        <div class="c4 p4"><span class="num">4</span><h3>Orientation</h3><p>Chaque réponse indique un seul niveau :
+          appeler le 15, aller aux urgences, consulter dans les 24 h, prendre rendez-vous, ou autosoins et conseil du
+          pharmacien.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pied">
+  <div class="conteneur pied-in">
+    <p>Prototype de recherche : assistant d'information en santé fondé sur des recommandations
+      officielles françaises. Ne remplace pas un avis médical. En cas d'urgence : 15, 112 ou 114.</p>
+    <p class="pied-tech" id="pied-tech"></p>
+  </div>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
