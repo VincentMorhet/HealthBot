@@ -41,7 +41,13 @@ importe ; ils servent aux évaluations du projet.
 ## Installation
 
 Tout est décrit pas à pas, avec une vérification à chaque étape, dans **[INSTALL.md](INSTALL.md)** (lisible par un
-agent comme Claude : voir aussi `CLAUDE.md`). En résumé :
+agent comme Claude : voir aussi `CLAUDE.md`). Sur une machine Linux qui a les prérequis, une seule commande suffit :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/VincentMorhet/HealthBot/main/installer.sh | bash
+```
+
+Étapes faites par l'installateur :
 
 ```bash
 git clone https://github.com/VincentMorhet/HealthBot.git && cd HealthBot

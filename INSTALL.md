@@ -11,6 +11,19 @@ Résultat : le site de l'assistant sur `http://127.0.0.1:8080/`, qui répond ave
 > sans mot de passe, ni y faire poser de vraies questions de patients sans hébergement certifié pour les données de
 > santé (HDS).
 
+## Installation en une commande
+
+Sur une machine Linux qui a les prérequis de l'étape 1 :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/VincentMorhet/HealthBot/main/installer.sh | bash
+```
+
+`installer.sh` enchaîne les étapes 1 à 7 de ce guide avec leurs vérifications, dans `~/HealthBot` (variable
+`DOSSIER`). Il n'utilise jamais sudo : s'il manque un logiciel, il le dit et s'arrête. Il se relance sans risque
+après une coupure. `SANS_LANCEMENT=1` s'arrête avant de lancer le modèle. Les étapes ci-dessous détaillent ce qu'il
+fait, pour une installation à la main ou un dépannage.
+
 ## 1. Prérequis
 
 | Besoin | Valeur | Vérification |

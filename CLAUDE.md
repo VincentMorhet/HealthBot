@@ -1,6 +1,6 @@
 # Consignes pour un agent
 
-- **Installer :** suivre `INSTALL.md` étape par étape. Chaque étape a une vérification : ne passer à la suivante
+- **Installer :** `bash installer.sh` enchaîne tout ; sinon suivre `INSTALL.md` étape par étape. Chaque étape a une vérification : ne passer à la suivante
   que si elle est bonne. La dernière étape (`outils/verifier.py`) doit afficher « installation vérifiée ».
 - **Ne pas modifier** `configs/policy_agent.md` (le modèle a été entraîné avec cette consigne), ni l'index ou la
   base téléchargés.

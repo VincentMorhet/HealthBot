@@ -28,7 +28,7 @@ if [ "${SANS_QWEN:-0}" != 1 ]; then
   "$HF" download Qwen/Qwen3.6-35B-A3B > /dev/null
 fi
 log "3b. BAAI/bge-m3 -> cache Hugging Face"
-"$HF" download BAAI/bge-m3 --exclude "onnx/*" "imgs/*" > /dev/null
+"$HF" download BAAI/bge-m3 --exclude "onnx/*" --exclude "imgs/*" > /dev/null
 log "4. index BM25"
 PYTHONPATH=. "$PY" outils/construire_bm25.py
 log "terminé"
